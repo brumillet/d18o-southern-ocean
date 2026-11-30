@@ -12,7 +12,7 @@ observations are selected as in notebooks/evaluation_reconstructions.ipynb
 salinity from the climatology.
 
 Bottom (d): range (max - min) between R NEMO, R OCIM and R TMI along the
-Southern Ocean band 40-65 S (200-5000 m), averaged over latitude, as a function
+Southern Ocean band 40-65 S (150-5000 m), averaged over latitude, as a function
 of longitude, eastward from Drake Passage, and neutral density.
 
 Run from the repository root:
@@ -28,7 +28,6 @@ import pandas as pd
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import matplotlib.patheffects as pe
 from matplotlib.colors import BoundaryNorm
 from matplotlib.lines import Line2D
 
@@ -48,7 +47,7 @@ PRECISION = 0.05          # permil, analytical precision
 
 # Southern Ocean section, same latitudes as the NA-like observations (south of 40 S)
 LAT_S, LAT_N = -65.0, -40.0
-DEPTHS = np.arange(200.0, 5001.0, 100.0)
+DEPTHS = np.arange(150.0, 5001.0, 100.0)   # from 150 m, the depth threshold used in the rest of the paper
 LATS = np.arange(LAT_S + 0.5, LAT_N, 1.0)
 LONS = np.arange(0.5, 360.0, 1.0)
 LON0 = 290.0              # path starts at Drake Passage, 70 W
@@ -113,7 +112,7 @@ def acc_section(prods, clim):
     gamma = clim['gamma'](np.column_stack(pts)).reshape(D3.shape)
     ok = np.isfinite(gamma) & np.all([np.isfinite(grid[k]) for k in RECONS], axis=0)
     sR = np.stack([grid[k] for k in RECONS])
-    fields = {'R': sR.max(0) - sR.min(0), 'depth': D3}
+    fields = {'R': sR.max(0) - sR.min(0)}
 
     path = (LON3 - LON0) % 360
     W = np.cos(np.deg2rad(LAT3))
@@ -133,7 +132,7 @@ def acc_section(prods, clim):
 
 
 def giss_in_band(clim):
-    """All GISS observations in the ACC band below 200 m, placed at their neutral density."""
+    """All GISS observations in the Southern Ocean band below 150 m, placed at their neutral density."""
     giss = obs.load_giss('modified').dropna(subset=['d18O', 'Depth', 'Latitude', 'Longitude'])
     giss = giss[(giss.Latitude >= LAT_S) & (giss.Latitude <= LAT_N) & (giss.Depth >= DEPTHS[0])].copy()
     xyz = np.column_stack([giss.Depth, giss.Latitude, giss.Longitude])
@@ -167,10 +166,6 @@ def draw_section(ax, field, sec, cmap, norm, label, dots=None, na=None):
         ax.axhline(g, color=NA_COLOR, lw=2.2, ls='--')
     for x in (90, 220):
         ax.axvline(x, color='k', lw=0.8, ls=':')
-    cs = ax.contour(lc, gc, sec['depth'], levels=[1000, 2000], colors='k', linewidths=1.4)
-    cs.set(path_effects=[pe.Stroke(linewidth=2.2, foreground='w'), pe.Normal()])
-    for t in ax.clabel(cs, fmt=lambda v: f'{v:.0f} m', fontsize=FONT - 3):
-        t.set_path_effects([pe.withStroke(linewidth=1.5, foreground='w')])
     for name, a, b, _ in SECTORS:
         ax.text(0.5 * (a + b), 1.01, name, transform=ax.get_xaxis_transform(), ha='center', va='bottom',
                 fontsize=FONT)
