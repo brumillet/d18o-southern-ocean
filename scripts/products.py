@@ -48,13 +48,15 @@ PRODUCT_LABELS = {
     'b18': bk.BREITKREUZ_LABEL,
 }
 
-# The reconstructions avoid the first 12 tab20 colours (blue, orange, green, red,
-# purple, brown pairs): those mark the GISS observation datasets in the figures.
+# No product uses the first 12 tab20 colours (blue, orange, green, red, purple,
+# brown pairs): those mark the GISS observation datasets in the figures. The
+# reconstructions of this study get the hues; the two external products get
+# neutrals (near-black LS, mid grey B18), which no other figure uses for data.
 PRODUCT_COLORS = {
     'nemo': '#c51b7d',   # magenta
     'ocim': '#17becf',   # cyan
     'tmi': '#bcbd22',    # olive
-    'ls': '#d62728',
+    'ls': '#262626',     # near-black
     'b18': bk.BREITKREUZ_COLOR,
 }
 

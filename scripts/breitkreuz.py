@@ -28,7 +28,7 @@ from scipy.interpolate import RegularGridInterpolator
 
 # Plotting identity of the product, kept here so every figure stays consistent.
 BREITKREUZ_LABEL = 'B18 product'
-BREITKREUZ_COLOR = '#9467bd'          # purple, distinct from NEMO/OCIM/TMI/LS
+BREITKREUZ_COLOR = '#8c8c8c'          # mid grey, distinct from NEMO/OCIM/TMI/LS and the GISS datasets
 BREITKREUZ_FIELD = 'd18O_B18'         # column name used in the observation frames
 
 # Depth of the deepest and shallowest cell centre in the raw file. Used by the
