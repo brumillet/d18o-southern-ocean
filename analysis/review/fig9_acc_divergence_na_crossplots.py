@@ -11,9 +11,9 @@ observations are selected as in notebooks/evaluation_reconstructions.ipynb
 28.05 kg m-3, absolute salinity >= 34.8 g/kg), with gamma_n and absolute
 salinity from the climatology.
 
-Bottom (d-e): range (max - min) between products along the ACC (45-65 S,
-200-5000 m) as a function of longitude, eastward from Drake Passage, and
-neutral density; (d) R NEMO, R OCIM, R TMI; (e) the same plus LS and B18.
+Bottom (d): range (max - min) between R NEMO, R OCIM and R TMI along the
+Southern Ocean band 40-65 S (200-5000 m), averaged over latitude, as a function
+of longitude, eastward from Drake Passage, and neutral density.
 
 Run from the repository root:
     python analysis/review/fig9_acc_divergence_na_crossplots.py --data E:/Data/d18o_so/
@@ -44,20 +44,19 @@ import plotting as pl  # noqa: E402
 
 FONT = 16
 RECONS = ('nemo', 'ocim', 'tmi')
-ALL = RECONS + ('ls', 'b18')
 PRECISION = 0.05          # permil, analytical precision
 
-# ACC section
-LAT_S, LAT_N = -65.0, -45.0
+# Southern Ocean section, same latitudes as the NA-like observations (south of 40 S)
+LAT_S, LAT_N = -65.0, -40.0
 DEPTHS = np.arange(200.0, 5001.0, 100.0)
 LATS = np.arange(LAT_S + 0.5, LAT_N, 1.0)
 LONS = np.arange(0.5, 360.0, 1.0)
 LON0 = 290.0              # path starts at Drake Passage, 70 W
 L_EDGES = np.arange(0, 361, 10.0)
 G_EDGES = np.round(np.arange(26.8, 28.4501, 0.05), 3)
-LEVELS = np.round(np.arange(0, 0.2 + 1e-9, 0.025), 3)   # 8 colour classes
+LEVELS = np.round(np.arange(0, 0.15 + 1e-9, 0.025), 3)   # 6 colour classes, 0.05 on a boundary
 NA_COLOR = '#00c2e0'   # cyan: NA core lines, label and the NA-like observations in (d)
-PREC_COLOR = '#f08080'    # light red: analytical precision, band in (a-c) and contour in (d-e)
+PREC_COLOR = '#f08080'    # light red: analytical precision, band in (a-c) and contour in (d)
 
 # Sectors along the path coordinate (degrees east of 70 W): limits at 20 E and 150 E
 SECTORS = [('Atlantic', 0, 90, '#4c72b0'), ('Indian', 90, 220, '#55a868'), ('Pacific', 220, 360, '#c44e52')]
@@ -112,10 +111,9 @@ def acc_section(prods, clim):
     pts = (D3.ravel(), LAT3.ravel(), LON3.ravel())
     grid = {k: sample(p, *pts).reshape(D3.shape) for k, p in prods.items()}
     gamma = clim['gamma'](np.column_stack(pts)).reshape(D3.shape)
-    ok = np.isfinite(gamma) & np.all([np.isfinite(grid[k]) for k in ALL], axis=0)
+    ok = np.isfinite(gamma) & np.all([np.isfinite(grid[k]) for k in RECONS], axis=0)
     sR = np.stack([grid[k] for k in RECONS])
-    sA = np.stack([grid[k] for k in ALL])
-    fields = {'R': sR.max(0) - sR.min(0), 'all': sA.max(0) - sA.min(0), 'depth': D3}
+    fields = {'R': sR.max(0) - sR.min(0), 'depth': D3}
 
     path = (LON3 - LON0) % 360
     W = np.cos(np.deg2rad(LAT3))
@@ -216,7 +214,7 @@ def main():
     config.set_data_path(a.data)
 
     print('Loading ...', flush=True)
-    prods = pr.load_products(ALL)
+    prods = pr.load_products(RECONS)
     _, clim = pr.load_climatology()
 
     na = na_observations(prods, clim)
@@ -229,11 +227,10 @@ def main():
                 f'bias {(s[k] - s.d18O).mean():+.3f}' for k in RECONS))
     sec = acc_section(prods, clim)
 
-    fig = plt.figure(figsize=(15, 19))
-    outer = fig.add_gridspec(2, 1, height_ratios=[1, 2.25], hspace=0.12,
-                             left=0.08, right=0.88, top=0.98, bottom=0.05)
+    fig = plt.figure(figsize=(15, 12.5))
+    outer = fig.add_gridspec(2, 1, height_ratios=[1, 1.2], hspace=0.17,
+                             left=0.08, right=0.88, top=0.98, bottom=0.07)
     top = outer[0].subgridspec(1, 3, wspace=0.08)
-    bottom = outer[1].subgridspec(2, 1, hspace=0.22)
 
     allv = np.concatenate([na.d18O.values] + [na[k].values for k in RECONS])
     lims = (np.floor(allv.min() * 10 - 0.3) / 10, np.ceil(allv.max() * 10 + 0.3) / 10)
@@ -252,21 +249,21 @@ def main():
 
     cmap = plt.get_cmap('viridis', len(LEVELS))
     norm = BoundaryNorm(LEVELS, cmap.N, extend='max')
-    ax_d = fig.add_subplot(bottom[0])
-    draw_section(ax_d, sec['R'], sec, cmap, norm, '(d)', dots=giss_in_band(clim), na=na)
-    ax_e = fig.add_subplot(bottom[1], sharex=ax_d)
-    im = draw_section(ax_e, sec['all'], sec, cmap, norm, '(e)')
-    plt.setp(ax_d.get_xticklabels(), visible=False)
+    ax_d = fig.add_subplot(outer[1])
+    im = draw_section(ax_d, sec['R'], sec, cmap, norm, '(d)', dots=giss_in_band(clim), na=na)
     xt = np.arange(0, 361, 30)
-    ax_e.set_xticks(xt)
-    ax_e.set_xticklabels([f'{int((t + LON0 + 180) % 360 - 180)}°' for t in xt])
-    ax_e.set_xlabel('Longitude (°E), eastward from Drake Passage', fontsize=FONT)
+    ax_d.set_xticks(xt)
+    ax_d.set_xticklabels([f'{int((t + LON0 + 180) % 360 - 180)}°' for t in xt])
+    ax_d.set_xlabel('Longitude (°E), eastward from Drake Passage', fontsize=FONT)
+    finite = sec['R'][np.isfinite(sec['R'])]
+    print(f'section range: max {finite.max():.3f} permil, '
+          f'{np.mean(finite > LEVELS[-1]):.1%} of bins above {LEVELS[-1]}')
 
-    p0, p1 = ax_e.get_position(), ax_d.get_position()
-    cax = fig.add_axes([0.905, p0.y0, 0.015, p1.y1 - p0.y0])
+    p1 = ax_d.get_position()
+    cax = fig.add_axes([0.905, p1.y0, 0.015, p1.height])
     cb = fig.colorbar(im, cax=cax, extend='max', ticks=LEVELS)
-    cb.set_label('Range between products (‰)', fontsize=FONT)
-    cb.ax.set_yticklabels([f'{v:.2f}' if i % 2 == 0 else '' for i, v in enumerate(LEVELS)])
+    cb.set_label('Range between' + chr(10) + 'R NEMO, R OCIM, R TMI (‰)', fontsize=FONT)
+    cb.ax.set_yticklabels([f'{v:g}' for v in LEVELS])
     cb.ax.tick_params(labelsize=FONT - 2)
 
     fig.savefig(a.out, dpi=200, bbox_inches='tight')
